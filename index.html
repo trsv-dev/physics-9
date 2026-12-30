@@ -4342,5 +4342,260 @@
 	    loadGithubSources(false);
 	  })();
 	</script>
+	<!-- GitHub Pages: автозагрузка общих материалов из ./sources.json -->
+	<script>
+	  (function () {
+	    const GH_SYNC_IDS_KEY = 'physics9_github_ids_v1';
+	    const GH_SOURCES_URL = './sources.json';
+	    const VALID_TOPIC_IDS = new Set(TOPICS.map(t => String(t.id)));
+	    const SAFE_REL_IMG_RE = /^(?:\.\/)?images\/(?!.*\.\.)[A-Za-z0-9._\-\/]+\.(?:png|jpe?g|webp|gif)$/i;
+	    const SAFE_DATA_IMG_RE = /^data:image\/(?:png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
+
+	    let ghStatus = { loaded: false, count: 0, updatedAt: '', error: '' };
+	    let lastSyncedIds = readSyncedIds();
+
+	    function readSyncedIds() {
+	      try {
+		const raw = localStorage.getItem(GH_SYNC_IDS_KEY);
+		const arr = raw ? JSON.parse(raw) : [];
+		return new Set(Array.isArray(arr) ? arr : []);
+	      } catch (e) {
+		return new Set();
+	      }
+	    }
+
+	    function writeSyncedIds(idSet) {
+	      try {
+		localStorage.setItem(GH_SYNC_IDS_KEY, JSON.stringify(Array.from(idSet)));
+	      } catch (e) {}
+	    }
+
+	    function sanitizeGhImageUrl(raw) {
+	      const s = String(raw || '').trim();
+	      if (!s) return '';
+	      if (SAFE_REL_IMG_RE.test(s) || SAFE_DATA_IMG_RE.test(s)) return s;
+	      return _baseNormalizeSafeUrl(s);
+	    }
+
+	    const _baseNormalizeSafeUrl = normalizeSafeUrl;
+	    normalizeSafeUrl = function (raw) {
+	      const s = String(raw || '').trim();
+	      if (SAFE_REL_IMG_RE.test(s)) return s;
+	      return _baseNormalizeSafeUrl(s);
+	    };
+
+	    const _baseSaveSourceForm = saveSourceForm;
+	    saveSourceForm = async function () {
+	      const editId = sourceFormState && sourceFormState.editId;
+	      await _baseSaveSourceForm();
+	      if (editId && !sourceFormState.open && lastSyncedIds.has(editId)) {
+		lastSyncedIds.delete(editId);
+		writeSyncedIds(lastSyncedIds);
+	      }
+	    };
+
+	    async function loadGithubSources(notifyUser) {
+	      try {
+		const res = await fetch(GH_SOURCES_URL + '?v=' + Date.now(), { cache: 'no-store' });
+		if (!res.ok) {
+		  ghStatus = {
+		    loaded: false,
+		    count: 0,
+		    updatedAt: '',
+		    error: res.status === 404
+		      ? 'Файл sources.json пока не добавлен в репозиторий.'
+		      : 'Ошибка загрузки sources.json (HTTP ' + res.status + ').'
+		  };
+		  updateGhSettingsStatus();
+		  if (notifyUser) showToast(ghStatus.error);
+		  return;
+		}
+
+		const data = await res.json();
+		if (!data || typeof data !== 'object') throw new Error('Неверный формат JSON');
+
+		const remoteSourcesRaw = (data.sources && typeof data.sources === 'object') ? data.sources : data;
+		const remoteImages = (data.images && typeof data.images === 'object') ? data.images : {};
+
+		for (const [imgId, dataUrl] of Object.entries(remoteImages)) {
+		  if (typeof dataUrl === 'string' && SAFE_DATA_IMG_RE.test(dataUrl)) {
+		    try {
+		      const blob = await dataUrlToBlob(dataUrl);
+		      await ImageStore.put(imgId, blob);
+		    } catch (e) {}
+		  }
+		}
+
+		const nextSyncedIds = new Set();
+		const remoteByTopic = {};
+		const remoteAllIds = new Set();
+		let totalRemote = 0;
+
+		for (const tid of Object.keys(remoteSourcesRaw)) {
+		  if (!VALID_TOPIC_IDS.has(String(tid))) continue;
+		  const items = Array.isArray(remoteSourcesRaw[tid]) ? remoteSourcesRaw[tid] : [];
+		  remoteByTopic[tid] = [];
+
+		  for (let idx = 0; idx < items.length; idx++) {
+		    const item = items[idx];
+		    if (!item || typeof item !== 'object') continue;
+		    const rawId = String(item.id || '').trim();
+		    const id = rawId ? rawId.replace(/[^A-Za-z0-9_\-]/g, '_') : ('gh_' + tid + '_' + idx);
+		    if (!id) continue;
+
+		    const url = _baseNormalizeSafeUrl(item.url || '');
+		    let imageUrl = sanitizeGhImageUrl(item.imageUrl || '');
+		    let imageId = (item.imageId && remoteImages[item.imageId]) ? String(item.imageId) : '';
+		    const desc = String(item.desc || '').trim();
+		    const comment = String(item.comment || '').trim();
+
+		    if (!imageId && imageUrl && SAFE_DATA_IMG_RE.test(imageUrl)) {
+		      try {
+		        const blob = await dataUrlToBlob(imageUrl);
+		        imageId = 'gh_img_' + id;
+		        await ImageStore.put(imageId, blob);
+		        imageUrl = '';
+		      } catch (e) {}
+		    }
+
+		    if (!url && !desc && !comment && !imageUrl && !imageId) continue;
+		    remoteByTopic[tid].push({ id, url, desc, comment, imageId, imageUrl });
+		    nextSyncedIds.add(id);
+		    remoteAllIds.add(id);
+		    totalRemote++;
+		  }
+		}
+
+		const merged = {};
+		const allTids = new Set([...Object.keys(state.sources || {}), ...Object.keys(remoteByTopic)]);
+		allTids.forEach(tid => {
+		  const localList = Array.isArray(state.sources[tid]) ? state.sources[tid] : [];
+		  const remoteList = remoteByTopic[tid] || [];
+		  const drafts = localList.filter(x => x && x.id && !lastSyncedIds.has(x.id) && !remoteAllIds.has(x.id));
+		  const combined = remoteList.concat(drafts);
+		  if (combined.length > 0) merged[tid] = combined;
+		});
+
+		state.sources = merged;
+		lastSyncedIds = nextSyncedIds;
+		writeSyncedIds(lastSyncedIds);
+		saveState();
+
+		ghStatus = {
+		  loaded: true,
+		  count: totalRemote,
+		  updatedAt: String(data.updatedAt || data.exportedAt || ''),
+		  error: ''
+		};
+		renderAll();
+		updateGhSettingsStatus();
+		if (notifyUser) showToast('Загружено общих материалов: ' + totalRemote);
+	      } catch (err) {
+		ghStatus = {
+		  loaded: false,
+		  count: 0,
+		  updatedAt: '',
+		  error: location.protocol === 'file:'
+		    ? 'Локальный режим (file://): загрузка sources.json заработает на GitHub Pages.'
+		    : 'Не удалось прочитать sources.json.'
+		};
+		updateGhSettingsStatus();
+		if (notifyUser) showToast(ghStatus.error);
+	      }
+	    }
+
+	    async function exportSourcesForGithub() {
+	      const cleanSources = {};
+	      let totalItems = 0;
+
+	      for (const tid of Object.keys(state.sources || {})) {
+		const list = Array.isArray(state.sources[tid]) ? state.sources[tid] : [];
+		if (!list.length) continue;
+		cleanSources[tid] = [];
+
+		for (const src of list) {
+		  if (!src || typeof src !== 'object') continue;
+		  let finalImageUrl = String(src.imageUrl || '').trim();
+		  if (src.imageId) {
+		    try {
+		      const blob = await ImageStore.getBlob(src.imageId);
+		      if (blob) finalImageUrl = await blobToDataUrl(blob);
+		    } catch (e) {}
+		  }
+		  cleanSources[tid].push({
+		    id: src.id || ('src_' + Date.now() + '_' + Math.floor(Math.random() * 10000)),
+		    url: String(src.url || '').trim(),
+		    desc: String(src.desc || '').trim(),
+		    comment: String(src.comment || '').trim(),
+		    imageUrl: finalImageUrl
+		  });
+		  totalItems++;
+		}
+	      }
+
+	      const payload = {
+		version: 1,
+		updatedAt: new Date().toISOString(),
+		sources: cleanSources
+	      };
+	      const jsonText = JSON.stringify(payload, null, 2);
+	      const sizeMb = jsonText.length / (1024 * 1024);
+	      const blob = new Blob([jsonText], { type: 'application/json' });
+	      const url = URL.createObjectURL(blob);
+	      const a = document.createElement('a');
+	      a.href = url;
+	      a.download = 'sources.json';
+	      document.body.appendChild(a);
+	      a.click();
+	      a.remove();
+	      URL.revokeObjectURL(url);
+
+	      if (sizeMb > 5) {
+		showToast('Сохранено (' + sizeMb.toFixed(1) + ' МБ). Крупные фото лучше класть в папку images/.');
+	      } else {
+		showToast('sources.json скачан (' + totalItems + ' шт.). Загрузите его в корень репозитория.');
+	      }
+	    }
+
+	    function updateGhSettingsStatus() {
+	      const el = document.getElementById('ghSyncStatus');
+	      if (!el) return;
+	      if (ghStatus.loaded) {
+		const dt = ghStatus.updatedAt ? ' · обновлено ' + ghStatus.updatedAt.slice(0, 10) : '';
+		el.textContent = 'Подключён sources.json: материалов — ' + ghStatus.count + dt + '.';
+		el.style.color = 'var(--success-text)';
+	      } else {
+		el.textContent = ghStatus.error || 'Ожидание проверки sources.json...';
+		el.style.color = 'var(--text-secondary)';
+	      }
+	    }
+
+	    function injectGithubSettingsUI() {
+	      const modal = document.querySelector('#settingsModal .modal');
+	      if (!modal || document.getElementById('ghSettingsSection')) return;
+	      const actions = modal.querySelector('.modal-actions');
+	      const sec = document.createElement('div');
+	      sec.className = 'modal-section';
+	      sec.id = 'ghSettingsSection';
+	      sec.innerHTML = `
+		<h4>GitHub Pages — общие материалы (sources.json)</h4>
+		<p class="modal-desc" id="ghSyncStatus">Проверка sources.json...</p>
+		<p class="modal-desc">Скачайте готовый файл (без ответов ученика и пароля) и загрузите его в корень репозитория GitHub.</p>
+		<div style="display:flex;gap:8px;flex-wrap:wrap;">
+		  <button type="button" class="btn btn-primary btn-sm" id="ghExportBtn">Скачать sources.json</button>
+		  <button type="button" class="btn btn-sm" id="ghReloadBtn">Обновить с GitHub</button>
+		</div>
+	      `;
+	      if (actions) modal.insertBefore(sec, actions);
+	      else modal.appendChild(sec);
+	      document.getElementById('ghExportBtn').addEventListener('click', exportSourcesForGithub);
+	      document.getElementById('ghReloadBtn').addEventListener('click', () => loadGithubSources(true));
+	      updateGhSettingsStatus();
+	    }
+
+	    injectGithubSettingsUI();
+	    loadGithubSources(false);
+	  })();
+	</script>
 </body>
 </html>
