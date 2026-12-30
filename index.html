@@ -952,7 +952,7 @@
       filter: brightness(0.97);
     }
 
-    /* Индикатор родительского режима */
+    /* Индикатор режима администратора */
     .parent-badge {
       display: inline-flex;
       align-items: center;
@@ -1166,8 +1166,8 @@
   <!-- Password Modal -->
   <div class="modal-backdrop" id="pwdModal" onclick="if(event.target===this) closeModal('pwdModal')">
     <div class="modal">
-      <h3 id="pwdModalTitle">Родительский пароль</h3>
-      <p class="modal-desc" id="pwdModalDesc">Введите пароль для входа в родительский режим.</p>
+      <h3 id="pwdModalTitle">Пароль администратора</h3>
+      <p class="modal-desc" id="pwdModalDesc">Введите пароль для входа в режим администратора.</p>
       <div class="field">
         <label for="pwdInput">Пароль</label>
         <input id="pwdInput" type="password" class="input" placeholder="Введите пароль" onkeydown="if(event.key==='Enter') confirmPwdModal()" />
@@ -1207,13 +1207,13 @@
     </div>
   </div>
 
-  <!-- Settings Modal (доступно только в родительском режиме) -->
+  <!-- Settings Modal (доступно только в режиме администратора) -->
   <div class="modal-backdrop" id="settingsModal" onclick="if(event.target===this) closeModal('settingsModal')">
     <div class="modal">
-      <h3>Настройки (родительский режим)</h3>
+      <h3>Настройки (режим администратора)</h3>
 
       <div class="modal-section">
-        <h4>Смена родительского пароля</h4>
+        <h4>Смена пароля администратора</h4>
         <div class="field">
           <label for="curPwd">Текущий пароль</label>
           <input id="curPwd" type="password" class="input" placeholder="Введите текущий пароль" />
@@ -1249,7 +1249,7 @@
       </div>
 
       <div class="modal-section">
-        <h4>Опасная зона (родительское управление)</h4>
+        <h4>Опасная зона</h4>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn btn-danger btn-sm" onclick="closeModal('settingsModal'); requestResetAllStats();">Сбросить всю статистику</button>
           <button class="btn btn-danger btn-sm" onclick="closeModal('settingsModal'); requestClearAllSources();">Удалить все источники и картинки</button>
@@ -2473,7 +2473,7 @@
 
     async function verifyPassword(plain) {
       if (!state.passwordHash) {
-        state.passwordHash = await hashPassword('1234');
+        state.passwordHash = await hashPassword('qwerty12345');
         saveState();
       }
       if (state.passwordHash.startsWith('fb:')) {
@@ -2491,7 +2491,7 @@
       readMaterials: {}  // { [topicId]: { [sourceId]: true } }
     };
 
-    // Режим родительского доступа хранится ТОЛЬКО в памяти: при перезагрузке всегда включается режим ребёнка
+    // Режим админского доступа хранится ТОЛЬКО в памяти: при перезагрузке всегда включается режим ребёнка
     let parentUnlocked = false;
     let currentView = 'topic'; // 'topic' | 'overview'
     let currentTopicId = 1;
@@ -2863,12 +2863,12 @@
       applyTheme();
       renderAll();
 
-      // Если родительский пароль ещё не задан, устанавливаем пароль по умолчанию («1234»)
+      // Если пароль администратора ещё не задан, устанавливаем пароль по умолчанию («qwerty12345»)
       if (!state.passwordHash) {
         try {
-          state.passwordHash = await hashPassword('1234');
+          state.passwordHash = await hashPassword('qwerty12345');
         } catch (e) {
-          state.passwordHash = fallbackHash(SALT + '1234');
+          state.passwordHash = fallbackHash(SALT + 'qwerty12345');
         }
         saveState();
       }
@@ -2981,7 +2981,7 @@
     }
 
     // =========================================================================
-    // РОДИТЕЛЬСКИЙ РЕЖИМ, ПАРОЛЬ И МОДАЛКА ПОДТВЕРЖДЕНИЯ
+    // РЕЖИМ АДМИНИСТРАТОРА, ПАРОЛЬ И МОДАЛКА ПОДТВЕРЖДЕНИЯ
     // =========================================================================
     function openConfirmModal(title, desc, confirmLabel, callback) {
       confirmActionCallback = callback;
@@ -3000,12 +3000,12 @@
 
     function requestUnlockParent() {
       openPwdModal(
-        'Вход для родителей',
-        'Введите родительский пароль, чтобы управлять источниками, картинками, настройками и сбросом статистики.',
+        'Вход для администраторов',
+        'Введите пароль администратора, чтобы управлять источниками, картинками, настройками и сбросом статистики.',
         () => {
           parentUnlocked = true;
           renderAll();
-          showToast('Родительский режим включён.');
+          showToast('Режим администратора включён.');
         }
       );
     }
@@ -3015,7 +3015,7 @@
       clearDraftFormState();
       closeModal('settingsModal');
       renderAll();
-      showToast('Включён режим ребёнка.');
+      showToast('Включён режим ученика.');
     }
 
     function openPwdModal(title, desc, callback) {
@@ -3056,7 +3056,7 @@
       if (!parentUnlocked) {
         openPwdModal(
           'Сброс статистики темы',
-          `Введите родительский пароль, чтобы сбросить все ответы и статистику по ${label}.`,
+          `Введите пароль администратора, чтобы сбросить все ответы и статистику по ${label}.`,
           doReset
         );
         return;
@@ -3079,7 +3079,7 @@
       if (!parentUnlocked) {
         openPwdModal(
           'Сброс всей статистики',
-          `Введите родительский пароль, чтобы сбросить ответы и статистику по всем ${TOPICS.length} темам.`,
+          `Введите пароль администратора, чтобы сбросить ответы и статистику по всем ${TOPICS.length} темам.`,
           doResetAll
         );
         return;
@@ -3105,7 +3105,7 @@
       if (!parentUnlocked) {
         openPwdModal(
           'Удаление всех источников',
-          'Введите родительский пароль, чтобы удалить все добавленные материалы и картинки во всех темах.',
+          'Введите пароль администратора, чтобы удалить все добавленные материалы и картинки во всех темах.',
           doClear
         );
         return;
@@ -3158,7 +3158,7 @@
       document.getElementById('curPwd').value = '';
       document.getElementById('newPwd1').value = '';
       document.getElementById('newPwd2').value = '';
-      showToast('Родительский пароль изменён.');
+      showToast('Пароль администратора изменён.');
     }
 
     // =========================================================================
@@ -3295,7 +3295,7 @@
     }
 
     // =========================================================================
-    // ПОЛЬЗОВАТЕЛЬСКИЕ ИСТОЧНИКИ И КАРТИНКИ (ТОЛЬКО В РОДИТЕЛЬСКОМ РЕЖИМЕ)
+    // ПОЛЬЗОВАТЕЛЬСКИЕ ИСТОЧНИКИ И КАРТИНКИ (ТОЛЬКО В РЕЖИМЕ АДМИНИСТРАТОРА)
     // =========================================================================
     function clearDraftFormState() {
       if (sourceFormState.draftPreviewUrl) {
@@ -3620,7 +3620,7 @@
         const themeLabel = state.theme === 'dark' ? 'Светлая тема' : 'Тёмная тема';
         if (parentUnlocked) {
           actionsEl.innerHTML = `
-            <span class="parent-badge" title="Открыты функции управления и редактирования">🔓 Родитель</span>
+            <span class="parent-badge" title="Открыты функции управления и редактирования">🔓 Администратор</span>
             <button class="btn btn-sm" id="themeBtn" onclick="toggleTheme()" aria-label="Сменить тему">${themeLabel}</button>
             <button class="btn btn-sm" onclick="openSettings()">Настройки</button>
             <button class="btn btn-warn btn-sm" onclick="lockParentMode()">Выйти</button>
@@ -3628,9 +3628,9 @@
         } else {
           actionsEl.innerHTML = `
             <button class="btn btn-sm" id="themeBtn" onclick="toggleTheme()" aria-label="Сменить тему">${themeLabel}</button>
-            <button class="btn btn-ghost btn-sm btn-parent-toggle" onclick="requestUnlockParent()" title="Вход для родителей (редактирование и сброс)" aria-label="Родителям">
+            <button class="btn btn-ghost btn-sm btn-parent-toggle" onclick="requestUnlockParent()" title="Вход для администратора (редактирование и сброс)" aria-label="Администраторам">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-              <span>Родителям</span>
+              <span>Администраторам</span>
             </button>
           `;
         }
@@ -4095,7 +4095,6 @@
       // Подгружаем локально сохранённые картинки из IndexedDB
       hydrateSourceImages();
     }
-
     initState();
   </script>
 
@@ -4874,10 +4873,10 @@
               nextSyncedIds.add(id);
               totalRemote++;
 
-              // Если родитель локально удалил этот элемент (ещё не отправлено на GitHub), не воскрешаем
+              // Если администратор локально удалил этот элемент (ещё не отправлено на GitHub), не воскрешаем
               if (deletedLocalIds.has(id)) continue;
 
-              // Если родитель локально отредактировал этот элемент (ещё не отправлено на GitHub), оставляем локальную правку
+              // Если администратор локально отредактировал этот элемент (ещё не отправлено на GitHub), оставляем локальную правку
               const localMatch = localById.get(id);
               if (dirtyLocalIds.has(id) && localMatch) {
                 remoteByTopic[tid].push(localMatch);
@@ -5041,7 +5040,7 @@
         if (!parentUnlocked) {
           openPwdModal(
             'Удаление всех источников',
-            'Введите родительский пароль, чтобы удалить все добавленные материалы и картинки во всех темах.',
+            'Введите пароль администратора, чтобы удалить все добавленные материалы и картинки во всех темах.',
             doClear
           );
           return;
@@ -5117,7 +5116,7 @@
         showToast('sources.json скачан (' + totalItems + ' шт.).');
       }
 
-      // Индикатор синхронизации в заголовке блока материалов (только в родительском режиме)
+      // Индикатор синхронизации в заголовке блока материалов (только в режиме администратора)
       function updateGhTopicBadge() {
         const existingBadge = document.getElementById('ghTopicBadge');
         if (!parentUnlocked || currentView !== 'topic') {
