@@ -1,23 +1,28 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-29",
+  "updatedAt": "2026-12-30T07:25:26.488Z",
   "sources": {
     "1": [
       {
-        "id": "src_demo_1",
-        "url": "https://example.com",
-        "desc": "Пример материала к §1",
-        "comment": "Замените эту запись на свою ссылку, заметку или скриншот.",
+        "id": "src_1798573253669_9868",
+        "url": "https://www.yaklass.ru/p/fizika/9-klass/mekhanicheskoe-dvizhenie-i-sposoby-ego-opisaniia-12594/mekhanicheskoe-dvizhenie-322880",
+        "desc": "Движение. Механическое движение. Материальная точка. Система отсчёта. Описание механического движения различными способами.",
+        "comment": "",
         "imageUrl": ""
-      }
-    ],
-    "9": [
+      },
       {
-        "id": "src_demo_9",
-        "url": "",
-        "desc": "Схема движения по окружности",
-        "comment": "Обратите внимание на направление вектора ускорения.",
-        "imageUrl": "images/circle_example.png"
+        "id": "src_1798573303241_2905",
+        "url": "https://www.youtube.com/watch?v=eZy2wp5XINY",
+        "desc": "Механическое движение. Основные определения кинематики.",
+        "comment": "",
+        "imageUrl": ""
+      },
+      {
+        "id": "src_1798573326425_5060",
+        "url": "https://www.youtube.com/watch?v=4vqRWYugy2s",
+        "desc": "Векторные величины. Действия над векторами.",
+        "comment": "",
+        "imageUrl": ""
       }
     ]
   }
