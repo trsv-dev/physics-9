@@ -205,7 +205,7 @@
 
     .topic-nav-row {
       display: flex;
-      align-items: baseline;
+      align-items: flex-start;
       justify-content: space-between;
       gap: 6px;
     }
@@ -213,11 +213,11 @@
       font-size: 12.5px;
       font-weight: 600;
       color: var(--text);
-      line-height: 1.3;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
+      line-height: 1.35;
+      flex: 1 1 auto;
+      min-width: 0;
+      word-break: break-word;
+      overflow-wrap: anywhere;
     }
     .topic-nav-item.active .topic-nav-title { color: var(--accent); }
     .topic-nav-meta {
@@ -1082,10 +1082,76 @@
       padding: 10px 12px;
     }
 
+    /* Полные названия в нижней навигации */
+    .topic-footer-nav .btn {
+      white-space: normal;
+      text-align: left;
+      line-height: 1.3;
+      max-width: 48%;
+    }
+
+    /* Отметка изученных материалов внутри тем */
+    .materials-progress-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .materials-progress-chip.all-done {
+      background: var(--success-soft);
+      border-color: var(--success-border);
+      color: var(--success-text);
+    }
+    .source-item.is-read {
+      background: var(--success-soft);
+      border-color: var(--success-border);
+      border-left: 3px solid var(--success);
+    }
+    .source-item.is-read .source-desc {
+      text-decoration: line-through;
+      color: var(--text-secondary);
+    }
+    .source-item-main {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      min-width: 0;
+      flex: 1 1 240px;
+    }
+    .source-check {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px;
+      margin-top: 1px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .source-check-input {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      cursor: pointer;
+      accent-color: var(--success);
+    }
+    .mat-done {
+      color: var(--success-text);
+      font-weight: 700;
+    }
+
     @media (max-width: 640px) {
       .btn { min-height: 36px; }
       .parent-badge { font-size: 11px; padding: 4px 8px; }
       .source-img { max-height: 220px; }
+      .topic-footer-nav .btn { max-width: 100%; }
+      .source-check { min-width: 28px; min-height: 28px; }
     }
   </style>
 </head>
@@ -2417,8 +2483,9 @@
     let state = {
       theme: 'light',
       passwordHash: '',
-      sources: {},   // { [topicId]: [{ id, url, desc, comment, imageId, imageUrl }] }
-      answers: {}    // { [topicId]: { [qIndex]: selectedOptionIndex } }
+      sources: {},       // { [topicId]: [{ id, url, desc, comment, imageId, imageUrl }] }
+      answers: {},       // { [topicId]: { [qIndex]: selectedOptionIndex } }
+      readMaterials: {}  // { [topicId]: { [sourceId]: true } }
     };
 
     // Режим родительского доступа хранится ТОЛЬКО в памяти: при перезагрузке всегда включается режим ребёнка
@@ -2753,7 +2820,8 @@
           theme: state.theme,
           passwordHash: state.passwordHash,
           sources: state.sources,
-          answers: state.answers
+          answers: state.answers,
+          readMaterials: state.readMaterials
         }));
       } catch (e) {
         console.warn('Не удалось сохранить состояние:', e);
@@ -2777,6 +2845,9 @@
             }
             if (parsed.answers && typeof parsed.answers === 'object') {
               state.answers = parsed.answers;
+            }
+            if (parsed.readMaterials && typeof parsed.readMaterials === 'object' && !Array.isArray(parsed.readMaterials)) {
+              state.readMaterials = parsed.readMaterials;
             }
           }
         } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
@@ -2825,15 +2896,74 @@
       return { correct, wrong, answered, remaining, total, accuracy, passTarget, status };
     }
 
+    function isMaterialRead(topicId, srcId) {
+      const map = state.readMaterials && state.readMaterials[String(topicId)];
+      return Boolean(map && srcId && map[srcId] === true);
+    }
+
+    function getTopicMaterialsStats(topicId) {
+      const list = state.sources[topicId] || [];
+      let read = 0;
+      list.forEach(item => {
+        if (item && item.id && isMaterialRead(topicId, item.id)) read++;
+      });
+      const total = list.length;
+      return { read, total, allRead: total > 0 && read === total };
+    }
+
+    function toggleMaterialRead(topicId, srcId, checked) {
+      if (!srcId) return;
+      const tid = String(topicId);
+      if (checked) {
+        if (!state.readMaterials[tid] || typeof state.readMaterials[tid] !== 'object' || Array.isArray(state.readMaterials[tid])) {
+          state.readMaterials[tid] = {};
+        }
+        state.readMaterials[tid][srcId] = true;
+      } else if (state.readMaterials[tid]) {
+        delete state.readMaterials[tid][srcId];
+        if (Object.keys(state.readMaterials[tid]).length === 0) {
+          delete state.readMaterials[tid];
+        }
+      }
+      saveState();
+
+      // Точечно обновляем карточку без перерисовки всей страницы,
+      // чтобы не сворачивались открытые спойлеры и не мигали картинки
+      const card = Array.from(document.querySelectorAll('.source-item[data-source-card-id]'))
+        .find(el => el.dataset.sourceCardId === srcId);
+      if (currentView === 'topic' && currentTopicId === topicId && card) {
+        card.classList.toggle('is-read', Boolean(checked));
+        const badgeSlot = card.querySelector('[data-read-badge]');
+        if (badgeSlot) {
+          badgeSlot.innerHTML = checked ? '<span class="status-badge passed">✓ Изучено</span>' : '';
+        }
+        const emptyLabel = card.querySelector('[data-empty-label]');
+        if (emptyLabel) {
+          emptyLabel.textContent = checked ? 'Материал изучен' : 'Отметить как изученный';
+        }
+        const chip = document.getElementById('materialsProgressChip');
+        if (chip) {
+          const m = getTopicMaterialsStats(topicId);
+          chip.textContent = `Изучено: ${m.read} из ${m.total}`;
+          chip.classList.toggle('all-done', m.allRead);
+        }
+        renderSidebar();
+      } else {
+        renderAll();
+      }
+    }
+
     function getGlobalStats() {
-      let correct = 0, wrong = 0, total = 0, totalSources = 0;
+      let correct = 0, wrong = 0, total = 0, totalSources = 0, readSources = 0;
       let passedTopics = 0, repeatTopics = 0, progressTopics = 0, newTopics = 0;
       TOPICS.forEach(t => {
         const s = getTopicStats(t.id);
         correct += s.correct;
         wrong += s.wrong;
         total += s.total;
-        totalSources += (state.sources[t.id] || []).length;
+        const m = getTopicMaterialsStats(t.id);
+        readSources += m.read;
+        totalSources += m.total;
         if (s.status === 'passed') passedTopics++;
         else if (s.status === 'repeat') repeatTopics++;
         else if (s.status === 'progress') progressTopics++;
@@ -2842,7 +2972,7 @@
       const answered = correct + wrong;
       const accuracy = answered > 0 ? Math.round((correct / answered) * 100) : 0;
       return {
-        correct, wrong, answered, remaining: total - answered, total, accuracy, totalSources,
+        correct, wrong, answered, remaining: total - answered, total, accuracy, totalSources, readSources,
         passedTopics, repeatTopics, progressTopics, newTopics
       };
     }
@@ -2962,6 +3092,7 @@
     function requestClearAllSources() {
       const doClear = async () => {
         state.sources = {};
+        state.readMaterials = {};
         clearDraftFormState();
         await ImageStore.clearAll();
         saveState();
@@ -3048,11 +3179,12 @@
       }
 
       const payload = {
-        version: 4,
+        version: 5,
         exportedAt: new Date().toISOString(),
         theme: state.theme,
         sources: state.sources,
         answers: state.answers,
+        readMaterials: state.readMaterials,
         images: imagesPayload
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -3081,6 +3213,9 @@
               await ImageStore.clearAll();
               state.sources = parsed.sources && typeof parsed.sources === 'object' ? parsed.sources : {};
               state.answers = parsed.answers && typeof parsed.answers === 'object' ? parsed.answers : {};
+              state.readMaterials = (parsed.readMaterials && typeof parsed.readMaterials === 'object' && !Array.isArray(parsed.readMaterials))
+                ? parsed.readMaterials
+                : {};
               if (parsed.theme === 'dark' || parsed.theme === 'light') {
                 state.theme = parsed.theme;
                 applyTheme();
@@ -3101,6 +3236,19 @@
               if (parsed.answers && typeof parsed.answers === 'object') {
                 Object.keys(parsed.answers).forEach(tid => {
                   state.answers[tid] = Object.assign({}, state.answers[tid] || {}, parsed.answers[tid]);
+                });
+              }
+              if (parsed.readMaterials && typeof parsed.readMaterials === 'object' && !Array.isArray(parsed.readMaterials)) {
+                Object.keys(parsed.readMaterials).forEach(tid => {
+                  const incoming = parsed.readMaterials[tid];
+                  if (incoming && typeof incoming === 'object' && !Array.isArray(incoming)) {
+                    if (!state.readMaterials[tid] || typeof state.readMaterials[tid] !== 'object' || Array.isArray(state.readMaterials[tid])) {
+                      state.readMaterials[tid] = {};
+                    }
+                    Object.keys(incoming).forEach(srcId => {
+                      if (incoming[srcId] === true) state.readMaterials[tid][srcId] = true;
+                    });
+                  }
                 });
               }
             }
@@ -3338,6 +3486,13 @@
         'Удалить',
         async () => {
           state.sources[currentTopicId] = (state.sources[currentTopicId] || []).filter(x => x.id !== srcId);
+          const tid = String(currentTopicId);
+          if (state.readMaterials[tid]) {
+            delete state.readMaterials[tid][srcId];
+            if (Object.keys(state.readMaterials[tid]).length === 0) {
+              delete state.readMaterials[tid];
+            }
+          }
           if (target.imageId && !isImageReferenced(target.imageId, srcId)) {
             await ImageStore.remove(target.imageId);
           }
@@ -3532,7 +3687,7 @@
         }
 
         const s = getTopicStats(t.id);
-        const srcCount = (state.sources[t.id] || []).length;
+        const m = getTopicMaterialsStats(t.id);
         const okPct = (s.correct / s.total) * 100;
         const errPct = (s.wrong / s.total) * 100;
         const isActive = currentView === 'topic' && currentTopicId === t.id;
@@ -3549,7 +3704,7 @@
             </div>
             <div class="topic-nav-meta">
               <span class="num-cell">${s.correct} / ${s.wrong} / ${s.remaining}</span>
-              ${srcCount > 0 ? `<span class="num-cell" title="Материалов к теме: ${srcCount}">📎 ${srcCount}</span>` : ''}
+              ${m.total > 0 ? `<span class="num-cell ${m.allRead ? 'mat-done' : ''}" title="Изучено материалов: ${m.read} из ${m.total}">${m.allRead ? '✓' : '📎'} ${m.read}/${m.total}</span>` : ''}
             </div>
             <div class="mini-bar">
               <div class="mini-bar-ok" style="width:${okPct}%"></div>
@@ -3614,7 +3769,7 @@
           </div>
           <div style="margin-top:8px;font-size:12.5px;color:var(--text-muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
             <span>Отвечено: ${g.answered} из ${g.total} (осталось ${g.remaining})</span>
-            <span>В процессе: ${g.progressTopics} · Не начато: ${g.newTopics} · Материалов: ${g.totalSources}</span>
+            <span>В процессе: ${g.progressTopics} · Не начато: ${g.newTopics} · Материалов: ${g.readSources}/${g.totalSources}</span>
           </div>
         </div>
 
@@ -3648,7 +3803,7 @@
                       }
                     }
                     const s = getTopicStats(t.id);
-                    const srcCount = (state.sources[t.id] || []).length;
+                    const m = getTopicMaterialsStats(t.id);
                     const idLabel = t.id === 21 ? '*21' : String(t.id);
                     const rowCls = s.status === 'repeat' ? 'is-repeat' : '';
                     return `
@@ -3661,7 +3816,7 @@
                         <td class="num-cell" style="color:var(--danger-text);font-weight:600;">${s.wrong}</td>
                         <td class="num-cell">${s.remaining}</td>
                         <td class="num-cell">${s.answered > 0 ? s.accuracy + '%' : '—'}</td>
-                        <td class="num-cell">${srcCount > 0 ? '📎 ' + srcCount : '—'}</td>
+                        <td class="num-cell">${m.total > 0 ? `<span class="${m.allRead ? 'mat-done' : ''}">${m.allRead ? '✓' : '📎'} ${m.read}/${m.total}</span>` : '—'}</td>
                         ${parentUnlocked ? `
                           <td class="parent-only">
                             ${s.answered > 0
@@ -3684,6 +3839,7 @@
       const s = getTopicStats(topic.id);
       const ans = state.answers[topic.id] || {};
       const sources = state.sources[topic.id] || [];
+      const m = getTopicMaterialsStats(topic.id);
       const editingItem = sourceFormState.editId ? sources.find(x => x.id === sourceFormState.editId) : null;
       const okPct = (s.correct / s.total) * 100;
       const errPct = (s.wrong / s.total) * 100;
@@ -3701,7 +3857,10 @@
       const sourcesSectionHtml = showSourcesSection ? `
         <section class="card">
           <div class="section-head">
-            <h2>${parentUnlocked ? 'Источники и заметки' : 'Материалы и заметки к теме'}</h2>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <h2>${parentUnlocked ? 'Источники и заметки' : 'Материалы и заметки к теме'}</h2>
+              ${m.total > 0 ? `<span id="materialsProgressChip" class="materials-progress-chip ${m.allRead ? 'all-done' : ''}">Изучено: ${m.read} из ${m.total}</span>` : ''}
+            </div>
             ${parentUnlocked && !sourceFormState.open ? `<button class="btn btn-primary btn-sm parent-only" onclick="openAddSourceForm()">+ Добавить материал</button>` : ''}
           </div>
 
@@ -3758,19 +3917,37 @@
             <div class="sources-list">
               ${sources.map(src => {
                 const hasImg = Boolean(src.imageId || src.imageUrl);
+                const isRead = isMaterialRead(topic.id, src.id);
                 return `
-                  <div class="source-item">
+                  <div class="source-item ${isRead ? 'is-read' : ''}" data-source-card-id="${escapeHtml(src.id || '')}">
                     <div class="source-item-top">
-                      <div style="min-width:0;flex:1 1 240px;">
-                        ${src.desc ? `<div class="source-desc">${escapeHtml(src.desc)}</div>` : ''}
-                        ${src.url ? `<a class="source-link" href="${escapeHtml(src.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(src.url)} ↗</a>` : ''}
-                      </div>
-                      ${parentUnlocked ? `
-                        <div class="parent-only" style="display:flex;gap:6px;">
-                          <button class="btn btn-sm" onclick="openEditSourceForm('${src.id}')">Изменить</button>
-                          <button class="btn btn-danger btn-sm" onclick="deleteSource('${src.id}')">Удалить</button>
+                      <div class="source-item-main">
+                        <label class="source-check" title="Отметить материал как изученный">
+                          <input
+                            type="checkbox"
+                            class="source-check-input"
+                            ${isRead ? 'checked' : ''}
+                            data-topic-id="${topic.id}"
+                            data-src-id="${escapeHtml(src.id || '')}"
+                            onchange="toggleMaterialRead(Number(this.dataset.topicId), this.dataset.srcId, this.checked)"
+                            aria-label="Отметить материал как изученный"
+                          />
+                        </label>
+                        <div style="min-width:0;flex:1 1 200px;">
+                          ${src.desc ? `<div class="source-desc">${escapeHtml(src.desc)}</div>` : ''}
+                          ${src.url ? `<a class="source-link" href="${escapeHtml(src.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(src.url)} ↗</a>` : ''}
+                          ${(!src.desc && !src.url) ? `<div class="source-desc" data-empty-label style="color:var(--text-muted);font-weight:500;">${isRead ? 'Материал изучен' : 'Отметить как изученный'}</div>` : ''}
                         </div>
-                      ` : ''}
+                      </div>
+                      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                        <span data-read-badge>${isRead ? '<span class="status-badge passed">✓ Изучено</span>' : ''}</span>
+                        ${parentUnlocked ? `
+                          <div class="parent-only" style="display:flex;gap:6px;">
+                            <button class="btn btn-sm" onclick="openEditSourceForm('${escapeHtml(src.id || '')}')">Изменить</button>
+                            <button class="btn btn-danger btn-sm" onclick="deleteSource('${escapeHtml(src.id || '')}')">Удалить</button>
+                          </div>
+                        ` : ''}
+                      </div>
                     </div>
                     ${hasImg ? `
                       <div>
@@ -3907,8 +4084,8 @@
 
         <!-- Навигация по параграфам -->
         <div class="topic-footer-nav">
-          ${prevTopic ? `<button class="btn" onclick="selectTopic(${prevTopic.id})">← ${prevTopic.id === 21 ? '*§21' : '§' + prevTopic.id}. ${escapeHtml(prevTopic.title.length > 32 ? prevTopic.title.slice(0, 32) + '…' : prevTopic.title)}</button>` : '<span></span>'}
-          ${nextTopic ? `<button class="btn" onclick="selectTopic(${nextTopic.id})">${nextTopic.id === 21 ? '*§21' : '§' + nextTopic.id}. ${escapeHtml(nextTopic.title.length > 32 ? nextTopic.title.slice(0, 32) + '…' : nextTopic.title)} →</button>` : '<span></span>'}
+          ${prevTopic ? `<button class="btn" onclick="selectTopic(${prevTopic.id})">← ${prevTopic.id === 21 ? '*§21' : '§' + prevTopic.id}. ${escapeHtml(prevTopic.title)}</button>` : '<span></span>'}
+          ${nextTopic ? `<button class="btn" onclick="selectTopic(${nextTopic.id})">${nextTopic.id === 21 ? '*§21' : '§' + nextTopic.id}. ${escapeHtml(nextTopic.title)} →</button>` : '<span></span>'}
         </div>
       `;
 
@@ -4032,7 +4209,7 @@
 		  });
 		});
 
-		// Обновляем ТОЛЬКО материалы (state.sources). Ответы учеников (state.answers) не трогаем!
+		// Обновляем ТОЛЬКО материалы (state.sources). Ответы учеников (state.answers) и отметки изученного (state.readMaterials) не трогаем!
 		const merged = {};
 		const allTids = new Set([...Object.keys(state.sources || {}), ...Object.keys(remoteByTopic)]);
 		allTids.forEach(tid => {
