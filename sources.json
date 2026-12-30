@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T15:23:39.943Z",
+  "updatedAt": "2026-12-30T15:26:57.882Z",
   "sources": {
     "1": [
       {
@@ -30,6 +30,13 @@
         "id": "src_1798644219005_2346",
         "url": "https://www.youtube.com/watch?v=_6t5sZELSuE",
         "desc": "Перемещение",
+        "comment": "",
+        "imageUrl": ""
+      },
+      {
+        "id": "src_1798644417147_6334",
+        "url": "https://www.youtube.com/watch?v=8YTIgk6-Idk",
+        "desc": "Путь и перемещение",
         "comment": "",
         "imageUrl": ""
       }
