@@ -433,7 +433,9 @@
       border-top: 1px solid var(--border);
     }
     .filter-pills {
-      display: flex;
+      flex: 0 1 auto;
+      text-align: center;
+      /*display: flex;*/
       flex-wrap: wrap;
       gap: 4px;
     }
@@ -1157,6 +1159,30 @@
       .topic-footer-nav .btn { max-width: 100%; }
       .source-check { min-width: 28px; min-height: 28px; }
     }
+
+    /* Единое выравнивание кнопок внутри модалки настроек */
+    #settingsModal .modal-section > div[style*="display:flex"],
+    #settingsModal .modal-actions {
+      display: grid !important;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    /* В «Смене пароля» одна кнопка — прижимаем её вправо или оставляем на всю ширину/по размеру */
+    #settingsModal .modal-section:first-of-type .modal-actions {
+      display: flex !important;
+      justify-content: flex-end;
+    }
+
+    /* Одинаковая высота и читаемый перенос текста у всех кнопок в настройках */
+    #settingsModal .btn {
+      min-height: 36px;
+      white-space: normal;
+      text-align: center;
+      line-height: 1.25;
+      justify-content: center;
+    }
   </style>
 </head>
 <body>
@@ -1269,7 +1295,7 @@
       <div class="sidebar-header">
         <div class="brand">
           <div>
-            <div class="brand-title">Физика 9 класс</div>
+            <div class="brand-title">⚛️ Физика. 9 класс</div>
             <div class="brand-sub">Главы 1–3 (§1–§54)</div>
           </div>
           <button class="btn btn-ghost btn-icon mobile-menu-btn" onclick="toggleSidebar(false)" aria-label="Закрыть меню">✕</button>
@@ -2492,7 +2518,7 @@
       readMaterials: {}  // { [topicId]: { [sourceId]: true } }
     };
 
-    // Режим админского доступа хранится ТОЛЬКО в памяти: при перезагрузке всегда включается режим ребёнка
+    // Режим админского доступа хранится ТОЛЬКО в памяти: при перезагрузке всегда включается режим ученика
     let parentUnlocked = false;
     let currentView = 'topic'; // 'topic' | 'overview'
     let currentTopicId = 1;
@@ -3856,7 +3882,7 @@
       const hasExistingPreviewId = !sourceFormState.removeExistingImage && sourceFormState.draftImageId;
       const hasDraftPreview = Boolean(sourceFormState.draftPreviewUrl || sourceFormState.draftImageUrl || hasExistingPreviewId);
 
-      // В режиме ребёнка пустой блок источников не показываем, чтобы не загромождать экран
+      // В режиме ученика пустой блок источников не показываем, чтобы не загромождать экран
       const showSourcesSection = parentUnlocked || sources.length > 0;
       const sourcesSectionHtml = showSourcesSection ? `
         <section class="card">
@@ -4025,7 +4051,7 @@
           </div>
         </details>
 
-        <!-- Источники и заметки (в режиме ребёнка скрывается, если пусто) -->
+        <!-- Источники и заметки (в режиме ученика скрывается, если пусто) -->
         ${sourcesSectionHtml}
 
         <!-- Квиз -->
@@ -4096,6 +4122,68 @@
       // Подгружаем локально сохранённые картинки из IndexedDB
       hydrateSourceImages();
     }
+
+    (function () {
+      if (typeof renderTopic !== 'function') return;
+
+      const openSpoilersByTopic = new Map(); // topicId -> Set<number>
+      const _baseRenderTopic = renderTopic;
+
+      function captureSpoilers(topicId) {
+        const host = document.getElementById('content') || document;
+        const spoilers = Array.from(host.querySelectorAll('details.spoiler'));
+        if (!spoilers.length) return;
+        const opened = new Set();
+        spoilers.forEach((el, idx) => {
+          if (el.open) opened.add(idx);
+        });
+        if (opened.size) openSpoilersByTopic.set(String(topicId), opened);
+        else openSpoilersByTopic.delete(String(topicId));
+      }
+
+      function restoreSpoilers(topicId) {
+        const opened = openSpoilersByTopic.get(String(topicId));
+        if (!opened || !opened.size) return;
+        const host = document.getElementById('content') || document;
+        const spoilers = Array.from(host.querySelectorAll('details.spoiler'));
+        spoilers.forEach((el, idx) => {
+          if (opened.has(idx)) el.open = true;
+        });
+      }
+
+      // Перехватываем клики по ответам/кнопкам внутри квиза до перерисовки
+      document.addEventListener('click', (e) => {
+        if (e.target.closest('.opt-btn') && typeof currentTopicId !== 'undefined') {
+          captureSpoilers(currentTopicId);
+        }
+      }, true);
+
+      renderTopic = function (...args) {
+        const tid = (args[0] ?? (typeof currentTopicId !== 'undefined' ? currentTopicId : ''));
+        captureSpoilers(tid);
+        const res = _baseRenderTopic.apply(this, args);
+        restoreSpoilers(tid);
+
+        // Синхронизируем состояние при ручном открытии/закрытии спойлера
+        const host = document.getElementById('content') || document;
+        host.querySelectorAll('details.spoiler').forEach((el, idx) => {
+          el.addEventListener('toggle', () => {
+            const key = String(typeof currentTopicId !== 'undefined' ? currentTopicId : tid);
+            let set = openSpoilersByTopic.get(key);
+            if (!set) {
+              set = new Set();
+              openSpoilersByTopic.set(key, set);
+            }
+            if (el.open) set.add(idx);
+            else set.delete(idx);
+            if (!set.size) openSpoilersByTopic.delete(key);
+          }, { once: true });
+        });
+
+        return res;
+      };
+    })();
+
     initState();
   </script>
 
