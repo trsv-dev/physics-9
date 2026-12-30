@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T16:39:47.927Z",
+  "updatedAt": "2026-12-30T16:41:52.548Z",
   "sources": {
     "1": [
       {
@@ -61,6 +61,13 @@
         "url": "https://www.youtube.com/watch?v=CoefNyVYYv8",
         "desc": "Видео. Определение координаты движущегося тела",
         "comment": "",
+        "imageUrl": ""
+      },
+      {
+        "id": "src_1798648911654_302",
+        "url": "https://www.youtube.com/watch?v=76XwEm5OHiQ",
+        "desc": "Видео. Координаты тела. График движения. График скорости",
+        "comment": "Видео",
         "imageUrl": ""
       }
     ]
