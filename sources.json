@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T16:41:58.998Z",
+  "updatedAt": "2026-12-30T16:43:19.856Z",
   "sources": {
     "1": [
       {
@@ -67,6 +67,15 @@
         "id": "src_1798648911654_302",
         "url": "https://www.youtube.com/watch?v=76XwEm5OHiQ",
         "desc": "Видео. Координаты тела. График движения. График скорости",
+        "comment": "",
+        "imageUrl": ""
+      }
+    ],
+    "4": [
+      {
+        "id": "src_1798648998726_4696",
+        "url": "https://www.yaklass.ru/p/fizika/9-klass/mekhanicheskoe-dvizhenie-i-sposoby-ego-opisaniia-12594/ravnomernoe-priamolineinoe-dvizhenie-12597/re-ffc7bf9c-bd79-4136-b29e-b2bd03206b4d",
+        "desc": "Теория. Перемещение при прямолинейном равномерном движении",
         "comment": "",
         "imageUrl": ""
       }
