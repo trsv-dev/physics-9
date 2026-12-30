@@ -314,7 +314,10 @@
       gap: 8px;
     }
 
-    .mobile-menu-btn { display: none; }
+    .btn.mobile-menu-btn { display: none; }
+    @media (max-width: 900px) {
+    .btn.mobile-menu-btn { display: inline-flex; }
+    }
 
     .content {
       max-width: 920px;
@@ -4095,6 +4098,7 @@
 
     initState();
   </script>
+
   <!-- GitHub Pages: загрузка общих материалов из sources.json и прямая публикация через GitHub API -->
   <script>
     (function () {
@@ -4368,7 +4372,7 @@
           encodeURIComponent(cfg.owner) + '/' + encodeURIComponent(cfg.repo) +
           '/contents/' + encPath(path);
         const body = {
-          message: String(message || 'Обновление материалов'),
+          message: String(message || 'Update study materials'),
           content: base64Content,
           branch: cfg.branch
         };
@@ -4404,7 +4408,7 @@
             method: 'DELETE',
             headers: ghHeaders(cfg.token, true),
             body: JSON.stringify({
-              message: 'Удаление неиспользуемой картинки ' + cleanPath,
+              message: 'Delete unused image ' + cleanPath,
               sha: existing.sha,
               branch: cfg.branch
             })
@@ -4427,7 +4431,7 @@
             const existing = await ghGetFile(cfg, path);
             if (!existing) {
               const b64 = await blobToBase64(blob);
-              await ghPutFileBase64(cfg, path, b64, 'Добавлена картинка ' + path, '');
+              await ghPutFileBase64(cfg, path, b64, 'Add image ' + path, '');
             }
             uploadedImgMap[src.imageId] = path;
             writeJsonStorage(GH_IMG_MAP_KEY, uploadedImgMap);
@@ -4444,7 +4448,7 @@
           const ext = extFromMime(blob.type);
           const path = 'images/p9_' + srcId + '_' + Date.now() + '.' + ext;
           const b64 = await blobToBase64(blob);
-          await ghPutFileBase64(cfg, path, b64, 'Загрузка картинки ' + path, '');
+          await ghPutFileBase64(cfg, path, b64, 'Upload image ' + path, '');
           return path;
         }
 
@@ -4597,7 +4601,7 @@
           showToast('Публикую материал на GitHub...');
           try {
             const serialized = await serializeItemForGithub(cfg, snapshot);
-            const msg = (isEdit ? 'Обновлён материал к ' : 'Добавлен материал к ') + formatTopicNum(tid);
+            const msg = (isEdit ? 'Update material for ' : 'Add material for ') + formatTopicNum(tid);
             const res = await commitSourcesJson(cfg, async (prevRemote) => {
               const next = { ...prevRemote };
               const list = Array.isArray(next[tid]) ? next[tid].slice() : [];
@@ -4653,7 +4657,7 @@
                 else delete next[tid];
               }
               return next;
-            }, 'Удалён материал из ' + formatTopicNum(tid));
+            }, 'Delete material from ' + formatTopicNum(tid));
 
             lastSyncedIds.delete(srcId);
             dirtyLocalIds.delete(srcId);
@@ -4684,7 +4688,7 @@
           markPublishStarted();
           showToast('Очищаю материалы на GitHub...');
           try {
-            const res = await commitSourcesJson(cfg, async () => ({}), 'Очистка всех материалов');
+            const res = await commitSourcesJson(cfg, async () => ({}), 'Clear all materials');
             const prevImgs = collectAutoImagePaths(res.prevRemote);
             lastSyncedIds = new Set();
             dirtyLocalIds = new Set();
@@ -4730,7 +4734,7 @@
               }
             }
 
-            const res = await commitSourcesJson(cfg, async () => nextMap, 'Публикация всех материалов (' + nextIds.size + ' шт.)');
+            const res = await commitSourcesJson(cfg, async () => nextMap, 'Publish all materials (' + nextIds.size + ')');
             const prevImgs = collectAutoImagePaths(res.prevRemote);
             lastSyncedIds = nextIds;
             dirtyLocalIds = new Set();
@@ -5383,5 +5387,6 @@
       loadGithubSources(false, false);
     })();
   </script>
+
 </body>
 </html>
