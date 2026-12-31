@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T07:29:38.101Z",
+  "updatedAt": "2026-12-31T07:29:49.162Z",
   "sources": {
     "1": [
       {
@@ -40,7 +40,9 @@
         "url": "https://www.youtube.com/watch?v=_6t5sZELSuE",
         "desc": "Перемещение",
         "comment": "",
-        "tags": [],
+        "tags": [
+          "Видео"
+        ],
         "imageUrl": ""
       },
       {
