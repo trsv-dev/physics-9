@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T07:29:27.746Z",
+  "updatedAt": "2026-12-31T07:29:38.101Z",
   "sources": {
     "1": [
       {
@@ -48,7 +48,9 @@
         "url": "https://www.youtube.com/watch?v=8YTIgk6-Idk",
         "desc": "Путь и перемещение",
         "comment": "",
-        "tags": [],
+        "tags": [
+          "Видео"
+        ],
         "imageUrl": ""
       },
       {
