@@ -585,6 +585,25 @@
       color: var(--text-secondary);
       white-space: pre-wrap;
     }
+    .source-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 0;
+      margin-bottom: 3px;
+    }
+    .source-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border: 1px solid var(--accent-border);
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--text-secondary);
+      font-size: 11px;
+      line-height: 1.35;
+      font-weight: 600;
+    }
     .source-form {
       border: 1px solid var(--accent-border);
       background: var(--accent-soft);
@@ -2528,6 +2547,7 @@
       draftUrl: '',
       draftDesc: '',
       draftComment: '',
+      draftTags: '',
       draftImageId: '',
       draftImageUrl: '',
       draftBlob: null,
@@ -3333,6 +3353,7 @@
         draftUrl: '',
         draftDesc: '',
         draftComment: '',
+        draftTags: '',
         draftImageId: '',
         draftImageUrl: '',
         draftBlob: null,
@@ -3345,10 +3366,12 @@
       const urlEl = document.getElementById('srcUrl');
       const descEl = document.getElementById('srcDesc');
       const commentEl = document.getElementById('srcComment');
+      const tagsEl = document.getElementById('srcTags');
       const imgUrlEl = document.getElementById('srcImgUrl');
       if (urlEl) sourceFormState.draftUrl = urlEl.value;
       if (descEl) sourceFormState.draftDesc = descEl.value;
       if (commentEl) sourceFormState.draftComment = commentEl.value;
+      if (tagsEl) sourceFormState.draftTags = tagsEl.value;
       if (imgUrlEl) sourceFormState.draftImageUrl = imgUrlEl.value;
     }
 
@@ -3369,6 +3392,7 @@
       sourceFormState.draftUrl = item.url || '';
       sourceFormState.draftDesc = item.desc || '';
       sourceFormState.draftComment = item.comment || '';
+      sourceFormState.draftTags = Array.isArray(item.tags) ? item.tags.join(', ') : '';
       sourceFormState.draftImageId = item.imageId || '';
       sourceFormState.draftImageUrl = item.imageUrl || '';
       renderMain();
@@ -3441,6 +3465,7 @@
       const urlRaw = sourceFormState.draftUrl.trim();
       const desc = sourceFormState.draftDesc.trim();
       const comment = sourceFormState.draftComment.trim();
+      const tags = [...new Map(sourceFormState.draftTags.split(',').map(tag => tag.trim()).filter(Boolean).map(tag => [tag.toLocaleLowerCase('ru-RU'), tag])).values()];
       const imgUrlRaw = sourceFormState.draftImageUrl.trim();
       const safeUrl = normalizeSafeUrl(urlRaw);
       const safeImgUrl = normalizeSafeUrl(imgUrlRaw);
@@ -3481,7 +3506,7 @@
       if (oldItem) {
         const idx = list.findIndex(x => x.id === oldItem.id);
         if (idx !== -1) {
-          list[idx] = { ...oldItem, url: safeUrl, desc, comment, imageId: finalImageId, imageUrl: finalImageUrl };
+          list[idx] = { ...oldItem, url: safeUrl, desc, comment, tags, imageId: finalImageId, imageUrl: finalImageUrl };
         }
         if (oldImageId && oldImageId !== finalImageId && !isImageReferenced(oldImageId, oldItem.id)) {
           await ImageStore.remove(oldImageId);
@@ -3493,6 +3518,7 @@
           url: safeUrl,
           desc,
           comment,
+          tags,
           imageId: finalImageId,
           imageUrl: finalImageUrl
         });
@@ -3531,6 +3557,59 @@
           showToast('Источник удалён.');
         }
       );
+    }
+
+    let sourceDragState = null;
+
+    function handleSourceDragStart(event, topicId, srcId) {
+      if (!parentUnlocked) { event.preventDefault(); return; }
+      sourceDragState = { topicId: Number(topicId), srcId: String(srcId) };
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', String(srcId));
+      if (event.currentTarget) event.currentTarget.classList.add('is-dragging');
+    }
+
+    function handleSourceDragOver(event) {
+      if (!parentUnlocked || !sourceDragState) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+      const card = event.currentTarget;
+      if (card && card.dataset.sourceCardId !== sourceDragState.srcId) card.classList.add('is-drop-target');
+    }
+
+    function handleSourceDragLeave(event) {
+      if (event.currentTarget) event.currentTarget.classList.remove('is-drop-target');
+    }
+
+    function handleSourceDrop(event, topicId, targetId) {
+      if (!parentUnlocked || !sourceDragState) return;
+      event.preventDefault();
+      event.currentTarget.classList.remove('is-drop-target');
+      const tid = Number(topicId);
+      if (sourceDragState.topicId !== tid || sourceDragState.srcId === String(targetId)) return;
+      const list = state.sources[tid] || [];
+      const fromIndex = list.findIndex(item => item && String(item.id) === sourceDragState.srcId);
+      const toIndex = list.findIndex(item => item && String(item.id) === String(targetId));
+      if (fromIndex < 0 || toIndex < 0) return;
+      const nextList = list.slice();
+      const moved = nextList.splice(fromIndex, 1)[0];
+      nextList.splice(toIndex, 0, moved);
+      sourceDragState = null;
+      state.sources[tid] = nextList;
+      saveState();
+      renderAll();
+      if (typeof window.syncSourceOrder === 'function') {
+        window.syncSourceOrder(tid, nextList.map(item => String(item.id)));
+      }
+    }
+
+    function handleSourceDragEnd(event) {
+      if (event.currentTarget) {
+        event.currentTarget.classList.remove('is-dragging');
+        event.currentTarget.classList.remove('is-drop-target');
+      }
+      document.querySelectorAll('.source-item.is-drop-target').forEach(el => el.classList.remove('is-drop-target'));
+      sourceDragState = null;
     }
 
     async function hydrateSourceImages() {
@@ -3908,6 +3987,13 @@
                 <textarea id="srcComment" class="textarea" placeholder="Таймкод, подсказка или важная деталь" oninput="sourceFormState.draftComment=this.value">${escapeHtml(sourceFormState.draftComment)}</textarea>
               </div>
               <div class="field">
+                <label for="srcTags">Теги (через запятую)</label>
+                <input id="srcTags" type="text" class="input" list="materialTagSuggestions" placeholder="Видео, теория, практика, эксперимент" value="${escapeHtml(sourceFormState.draftTags)}" oninput="sourceFormState.draftTags=this.value" />
+                <datalist id="materialTagSuggestions">
+                  <option value="Видео"></option><option value="Теория"></option><option value="Практика"></option><option value="Эксперимент"></option><option value="Задачи"></option><option value="Конспект"></option><option value="Тест"></option>
+                </datalist>
+              </div>
+              <div class="field">
                 <label>Картинка / скриншот (необязательно)</label>
                 ${hasDraftPreview ? `
                   <div class="img-preview-wrap">
@@ -3948,7 +4034,7 @@
                 const hasImg = Boolean(src.imageId || src.imageUrl);
                 const isRead = isMaterialRead(topic.id, src.id);
                 return `
-                  <div class="source-item ${isRead ? 'is-read' : ''}" data-source-card-id="${escapeHtml(src.id || '')}">
+                  <div class="source-item ${isRead ? 'is-read' : ''}" data-source-card-id="${escapeHtml(src.id || '')}" ${parentUnlocked ? `draggable="true" ondragstart="handleSourceDragStart(event, ${topic.id}, '${escapeHtml(src.id || '')}')" ondragover="handleSourceDragOver(event)" ondragleave="handleSourceDragLeave(event)" ondrop="handleSourceDrop(event, ${topic.id}, '${escapeHtml(src.id || '')}')" ondragend="handleSourceDragEnd(event)"` : ''}>
                     <div class="source-item-top">
                       <div class="source-item-main">
                         <label class="source-check" title="Отметить материал как изученный">
@@ -3963,6 +4049,7 @@
                           />
                         </label>
                         <div style="min-width:0;flex:1 1 200px;">
+                          ${(Array.isArray(src.tags) && src.tags.length) ? `<div class="source-tags">${src.tags.map(tag => `<span class="source-tag">${escapeHtml(tag)}</span>`).join('')}</div>` : ''}
                           ${src.desc ? `<div class="source-desc">${escapeHtml(src.desc)}</div>` : ''}
                           ${src.url ? `<a class="source-link" href="${escapeHtml(src.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(src.url)} ↗</a>` : ''}
                           ${(!src.desc && !src.url) ? `<div class="source-desc" data-empty-label style="color:var(--text-muted);font-weight:500;">${isRead ? 'Материал изучен' : 'Отметить как изученный'}</div>` : ''}
@@ -4211,6 +4298,7 @@
       const GH_DIRTY_IDS_KEY = 'physics9_github_dirty_v1';
       const GH_DELETED_IDS_KEY = 'physics9_github_deleted_v1';
       const GH_IMG_MAP_KEY = 'physics9_github_imgmap_v1';
+      const GH_ORDER_PENDING_KEY = 'physics9_github_pending_order_v1';
 
       const GH_SOURCES_PATH = 'sources.json';
       const GH_SOURCES_URL = './sources.json';
@@ -4290,6 +4378,8 @@
       let lastSyncedIds = readIdSet(GH_SYNC_IDS_KEY);
       let dirtyLocalIds = readIdSet(GH_DIRTY_IDS_KEY);
       let deletedLocalIds = readIdSet(GH_DELETED_IDS_KEY);
+      let pendingSourceOrders = readJsonStorage(GH_ORDER_PENDING_KEY, {}) || {};
+      if (!pendingSourceOrders || typeof pendingSourceOrders !== 'object' || Array.isArray(pendingSourceOrders)) pendingSourceOrders = {};
       let uploadedImgMap = readJsonStorage(GH_IMG_MAP_KEY, {});
       if (!uploadedImgMap || typeof uploadedImgMap !== 'object' || Array.isArray(uploadedImgMap)) {
         uploadedImgMap = {};
@@ -4566,6 +4656,7 @@
           url: _baseNormalizeSafeUrl(src.url || ''),
           desc: String(src.desc || '').trim(),
           comment: String(src.comment || '').trim(),
+          tags: Array.isArray(src.tags) ? src.tags.map(tag => String(tag || '').trim()).filter(Boolean) : [],
           imageUrl: String(imageUrl || '').trim()
         };
       }
@@ -4588,8 +4679,9 @@
             const imageUrl = sanitizeGhImageUrl(item.imageUrl || '');
             const desc = String(item.desc || '').trim();
             const comment = String(item.comment || '').trim();
-            if (!id || (!url && !desc && !comment && !imageUrl)) return;
-            cleaned.push({ id, url, desc, comment, imageUrl });
+            const tags = Array.isArray(item.tags) ? item.tags.map(tag => String(tag || '').trim()).filter(Boolean) : [];
+            if (!id || (!url && !desc && !comment && !imageUrl && !tags.length)) return;
+            cleaned.push({ id, url, desc, comment, tags, imageUrl });
           });
           if (cleaned.length) out[tid] = cleaned;
         });
@@ -4688,6 +4780,76 @@
         showToast('Сохранено локально. GitHub: ' + ghStatus.lastPushError);
       }
 
+      function persistPendingSourceOrders() {
+        writeJsonStorage(GH_ORDER_PENDING_KEY, pendingSourceOrders);
+        updateGhSettingsStatus();
+        updateGhTopicBadge();
+      }
+
+      window.syncSourceOrder = function (topicId, orderedIds) {
+        if (!parentUnlocked) return;
+        const tid = String(topicId);
+        pendingSourceOrders[tid] = Array.isArray(orderedIds) ? orderedIds.map(String) : [];
+        persistPendingSourceOrders();
+        if (!hasTokenConfigured() || !ghConfig.autoPublish) {
+          showToast('Порядок изменён локально. Для публикации нажмите «Синхронизировать порядок с GitHub» в настройках.');
+        } else {
+          showToast('Порядок изменён локально. Нажмите «Синхронизировать порядок с GitHub», чтобы опубликовать его.');
+        }
+      };
+
+      async function publishPendingSourceOrders() {
+        const cfg = readConfig();
+        ghConfig = cfg;
+        if (!parentUnlocked) return;
+        if (!hasTokenConfigured(cfg)) {
+          showToast('Сначала введите GitHub Token и нажмите «Сохранить и проверить».');
+          return;
+        }
+        const topics = Object.keys(pendingSourceOrders).filter(tid => Array.isArray(pendingSourceOrders[tid]));
+        if (!topics.length) {
+          showToast('Изменений порядка для синхронизации нет.');
+          return;
+        }
+        await enqueueGhTask(async () => {
+          markPublishStarted();
+          try {
+            for (const tid of topics) {
+              const desired = pendingSourceOrders[tid].map(String);
+              const res = await commitSourcesJson(cfg, async (prevRemote) => {
+                const next = { ...prevRemote };
+                const remoteList = Array.isArray(next[tid]) ? next[tid].slice() : [];
+                const remoteIds = new Set(remoteList.map(item => String(item && item.id || '')));
+                const missing = desired.filter(id => !remoteIds.has(id));
+                if (missing.length) {
+                  throw new Error('Порядок для параграфа ' + tid + ' не сохранён: часть материалов ещё не опубликована. Сначала нажмите «Опубликовать всё на GitHub».');
+                }
+                const order = new Map(desired.map((id, index) => [id, index]));
+                remoteList.sort((a, b) => {
+                  const ai = order.has(String(a && a.id || '')) ? order.get(String(a.id)) : Number.MAX_SAFE_INTEGER;
+                  const bi = order.has(String(b && b.id || '')) ? order.get(String(b.id)) : Number.MAX_SAFE_INTEGER;
+                  return ai - bi;
+                });
+                if (remoteList.length) next[tid] = remoteList;
+                else delete next[tid];
+                return next;
+              }, 'Reorder materials for ' + formatTopicNum(tid));
+              delete pendingSourceOrders[tid];
+              persistPendingSourceOrders();
+              ghStatus.count = res.totalCount;
+              ghStatus.updatedAt = res.updatedAt;
+            }
+            markPublishSuccess({ totalCount: ghStatus.count, updatedAt: ghStatus.updatedAt }, 'Порядок материалов синхронизирован с GitHub.');
+          } catch (err) {
+            ghStatus.syncing = false;
+            ghStatus.lastPushOk = false;
+            ghStatus.lastPushError = (err && err.message) ? err.message : 'Не удалось сохранить порядок на GitHub.';
+            updateGhSettingsStatus();
+            updateGhTopicBadge();
+            showToast('Не удалось синхронизировать порядок: ' + ghStatus.lastPushError);
+          }
+        });
+      }
       function publishUpsertItem(topicId, item, isEdit, oldImagePaths) {
         const cfg = readConfig();
         ghConfig = cfg;
@@ -4993,6 +5155,7 @@
               let imageId = (item.imageId && remoteImages[item.imageId]) ? String(item.imageId) : '';
               const desc = String(item.desc || '').trim();
               const comment = String(item.comment || '').trim();
+              const tags = Array.isArray(item.tags) ? item.tags.map(tag => String(tag || '').trim()).filter(Boolean) : [];
 
               // Сохраняем локальный IndexedDB-кэш, если картинка уже была загружена с этого устройства
               if (!imageId && localMatch && localMatch.imageId && imageUrl && uploadedImgMap[localMatch.imageId] === normalizeRelPath(imageUrl)) {
@@ -5010,8 +5173,8 @@
                 } catch (e) {}
               }
 
-              if (!url && !desc && !comment && !imageUrl && !imageId) continue;
-              remoteByTopic[tid].push({ id, url, desc, comment, imageId, imageUrl });
+              if (!url && !desc && !comment && !imageUrl && !imageId && !tags.length) continue;
+              remoteByTopic[tid].push({ id, url, desc, comment, tags, imageId, imageUrl });
             }
           }
 
@@ -5028,6 +5191,16 @@
             if (combined.length > 0) merged[tid] = combined;
           });
 
+          // Если порядок уже меняли локально, не затираем его при повторной загрузке sources.json.
+          Object.keys(pendingSourceOrders).forEach(tid => {
+            if (!Array.isArray(merged[tid]) || !Array.isArray(pendingSourceOrders[tid])) return;
+            const order = new Map(pendingSourceOrders[tid].map((id, index) => [String(id), index]));
+            merged[tid].sort((a, b) => {
+              const ai = order.has(String(a && a.id || '')) ? order.get(String(a.id)) : Number.MAX_SAFE_INTEGER;
+              const bi = order.has(String(b && b.id || '')) ? order.get(String(b.id)) : Number.MAX_SAFE_INTEGER;
+              return ai - bi;
+            });
+          });
           state.sources = merged;
           lastSyncedIds = nextSyncedIds;
           persistTracking();
@@ -5260,6 +5433,12 @@
           badge.style.borderColor = 'var(--accent-border)';
           badge.style.color = 'var(--accent)';
           badge.title = 'Идёт отправка материалов в репозиторий GitHub';
+        } else if (Object.keys(pendingSourceOrders).length > 0) {
+          badge.textContent = '● Порядок не синхронизирован';
+          badge.style.background = 'var(--warn-soft)';
+          badge.style.borderColor = 'var(--warn-border)';
+          badge.style.color = 'var(--warn-text)';
+          badge.title = 'В настройках нажмите «Синхронизировать порядок с GitHub»';
         } else if (!hasTokenConfigured()) {
           badge.textContent = '● GitHub: нужен токен';
           badge.style.background = 'var(--warn-soft)';
@@ -5317,6 +5496,13 @@
         const el = document.getElementById('ghSyncStatus');
         const errEl = document.getElementById('ghPushError');
         const pendingEl = document.getElementById('ghPendingHint');
+        const syncOrderBtn = document.getElementById('ghSyncOrderBtn');
+        if (syncOrderBtn) {
+          const hasPendingOrder = Object.keys(pendingSourceOrders).length > 0;
+          syncOrderBtn.disabled = !hasPendingOrder || ghStatus.syncing || !hasTokenConfigured();
+          syncOrderBtn.style.opacity = syncOrderBtn.disabled ? '0.55' : '1';
+          syncOrderBtn.title = !hasTokenConfigured() ? 'Сначала настройте GitHub Token' : (hasPendingOrder ? 'Опубликовать изменённый порядок' : 'Нет изменений порядка');
+        }
         if (!el) return;
 
         if (ghStatus.syncing) {
@@ -5349,7 +5535,10 @@
         if (pendingEl) {
           const unsynced = countUnsyncedChanges();
           const localTotal = countLocalSources();
-          if (unsynced > 0) {
+          if (Object.keys(pendingSourceOrders).length > 0) {
+            pendingEl.textContent = 'Изменён порядок материалов в параграфах: ' + Object.keys(pendingSourceOrders).join(', ') + '. Нажмите «Синхронизировать порядок с GitHub» после настройки токена.';
+            pendingEl.style.display = 'block';
+          } else if (unsynced > 0) {
             pendingEl.textContent = 'Есть неопубликованные локальные изменения (' + unsynced + '). Нажмите «Опубликовать всё на GitHub».';
             pendingEl.style.display = 'block';
           } else if (!ghStatus.loaded && localTotal > 0 && hasTokenConfigured()) {
@@ -5400,6 +5589,7 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" class="btn btn-primary btn-sm" id="ghSaveTestBtn">Сохранить и проверить</button>
             <button type="button" class="btn btn-sm" id="ghPushAllBtn">Опубликовать всё на GitHub</button>
+            <button type="button" class="btn btn-primary btn-sm" id="ghSyncOrderBtn">Синхронизировать порядок с GitHub</button>
             <button type="button" class="btn btn-sm" id="ghReloadBtn">Обновить с GitHub</button>
             <button type="button" class="btn btn-danger btn-sm" id="ghClearTokenBtn">Удалить токен</button>
           </div>
@@ -5468,6 +5658,7 @@
           await publishAllLocalSources();
         });
 
+        document.getElementById('ghSyncOrderBtn').addEventListener('click', () => publishPendingSourceOrders());
         document.getElementById('ghReloadBtn').addEventListener('click', () => loadGithubSources(true, true));
 
         document.getElementById('ghClearTokenBtn').addEventListener('click', () => {
