@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T07:26:02.345Z",
+  "updatedAt": "2026-12-31T07:29:27.746Z",
   "sources": {
     "1": [
       {
@@ -56,7 +56,9 @@
         "url": "https://www.xn--24-6kct3an.xn--p1ai/%D0%A4%D0%B8%D0%B7%D0%B8%D0%BA%D0%B0_9_%D0%BA%D0%BB%D0%B0%D1%81%D1%81_%D0%9F%D0%B5%D1%80%D1%8B%D1%88%D0%BA%D0%B8%D0%BD/2.html",
         "desc": "Перемещение (Учебник. Пёрышкин И.М.)",
         "comment": "",
-        "tags": [],
+        "tags": [
+          "Теория"
+        ],
         "imageUrl": ""
       }
     ],
