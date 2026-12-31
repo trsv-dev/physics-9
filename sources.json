@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T07:25:33.262Z",
+  "updatedAt": "2026-12-31T07:25:38.179Z",
   "sources": {
     "1": [
       {
@@ -28,7 +28,9 @@
         "url": "https://www.youtube.com/watch?v=4vqRWYugy2s",
         "desc": "Векторные величины. Действия над векторами.",
         "comment": "",
-        "tags": [],
+        "tags": [
+          "Видео"
+        ],
         "imageUrl": ""
       }
     ],
