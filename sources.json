@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T07:25:27.223Z",
+  "updatedAt": "2026-12-31T07:25:33.262Z",
   "sources": {
     "1": [
       {
@@ -18,7 +18,9 @@
         "url": "https://www.youtube.com/watch?v=eZy2wp5XINY",
         "desc": "Механическое движение. Основные определения кинематики.",
         "comment": "",
-        "tags": [],
+        "tags": [
+          "Видео"
+        ],
         "imageUrl": ""
       },
       {
