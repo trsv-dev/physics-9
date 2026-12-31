@@ -604,6 +604,23 @@
       line-height: 1.35;
       font-weight: 600;
     }
+    /* Цвета стандартных тегов; пользовательские теги выделяются бирюзовым. */
+    .source-tag.tag-video { background: #e8f1ff; border-color: #b7d2ff; color: #2459a6; }
+    .source-tag.tag-theory { background: #f1eaff; border-color: #d4c0ff; color: #6840a5; }
+    .source-tag.tag-practice { background: #e5f6eb; border-color: #b5e3c4; color: #247343; }
+    .source-tag.tag-experiment { background: #fff0df; border-color: #ffd0a0; color: #99530d; }
+    .source-tag.tag-tasks { background: #ffe9ed; border-color: #ffc2ce; color: #a83250; }
+    .source-tag.tag-notes { background: #e3f5f5; border-color: #afe0df; color: #176b6a; }
+    .source-tag.tag-test { background: #fff7d9; border-color: #f0df9a; color: #80620b; }
+    .source-tag.tag-custom { background: #e8f3f2; border-color: #a8d2cd; color: #286d68; }
+    [data-theme="dark"] .source-tag.tag-video { background: #203653; border-color: #365b8a; color: #b9d5ff; }
+    [data-theme="dark"] .source-tag.tag-theory { background: #34264c; border-color: #59417d; color: #d8c3ff; }
+    [data-theme="dark"] .source-tag.tag-practice { background: #203d2d; border-color: #356c4b; color: #b8e8c7; }
+    [data-theme="dark"] .source-tag.tag-experiment { background: #49331f; border-color: #80552c; color: #ffd3a3; }
+    [data-theme="dark"] .source-tag.tag-tasks { background: #482832; border-color: #824253; color: #ffc2d0; }
+    [data-theme="dark"] .source-tag.tag-notes { background: #1e3e3d; border-color: #326c69; color: #b0e4e1; }
+    [data-theme="dark"] .source-tag.tag-test { background: #443b20; border-color: #78672d; color: #f4e19a; }
+    [data-theme="dark"] .source-tag.tag-custom { background: #203e3b; border-color: #36716a; color: #b5e2dc; }
     .source-form {
       border: 1px solid var(--accent-border);
       background: var(--accent-soft);
@@ -2803,6 +2820,20 @@
         .replace(/'/g, '&#39;');
     }
 
+    function getSourceTagClass(tag) {
+      const normalized = String(tag || '').trim().toLocaleLowerCase('ru');
+      const classes = {
+        'видео': 'tag-video',
+        'теория': 'tag-theory',
+        'практика': 'tag-practice',
+        'эксперимент': 'tag-experiment',
+        'задачи': 'tag-tasks',
+        'конспект': 'tag-notes',
+        'тест': 'tag-test'
+      };
+      return classes[normalized] || 'tag-custom';
+    }
+
     function normalizeSafeUrl(raw) {
       const trimmed = String(raw || '').trim();
       if (!trimmed) return '';
@@ -4049,7 +4080,7 @@
                           />
                         </label>
                         <div style="min-width:0;flex:1 1 200px;">
-                          ${(Array.isArray(src.tags) && src.tags.length) ? `<div class="source-tags">${src.tags.map(tag => `<span class="source-tag">${escapeHtml(tag)}</span>`).join('')}</div>` : ''}
+                          ${(Array.isArray(src.tags) && src.tags.length) ? `<div class="source-tags">${src.tags.map(tag => `<span class="source-tag ${getSourceTagClass(tag)}">${escapeHtml(tag)}</span>`).join('')}</div>` : ''}
                           ${src.desc ? `<div class="source-desc">${escapeHtml(src.desc)}</div>` : ''}
                           ${src.url ? `<a class="source-link" href="${escapeHtml(src.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(src.url)} ↗</a>` : ''}
                           ${(!src.desc && !src.url) ? `<div class="source-desc" data-empty-label style="color:var(--text-muted);font-weight:500;">${isRead ? 'Материал изучен' : 'Отметить как изученный'}</div>` : ''}
