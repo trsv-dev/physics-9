@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T12:21:03.586Z",
+  "updatedAt": "2027-01-01T12:29:31.909Z",
   "sources": {
     "1": [
       {
@@ -170,6 +170,16 @@
         "comment": "",
         "tags": [
           "Теория"
+        ],
+        "imageUrl": ""
+      },
+      {
+        "id": "src_1798806571173_6703",
+        "url": "https://www.youtube.com/watch?v=9u2MuzHii7Y",
+        "desc": "График скорости РУД. Перемещение при РУД.",
+        "comment": "",
+        "tags": [
+          "Видео"
         ],
         "imageUrl": ""
       }
