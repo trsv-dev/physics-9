@@ -4,7 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Физика 9 класс — Главы 1–3 (§1–§54)</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232563eb'/%3E%3Cstop offset='100%25' stop-color='%231e40af'/%3E%3C/linearGradient%3E%3Cfilter id='glow' x='-30%25' y='-30%25' width='160%25' height='160%25'%3E%3CfeGaussianBlur stdDeviation='1.8' result='blur'/%3E%3CfeMerge%3E%3CfeMergeNode in='blur'/%3E%3CfeMergeNode in='SourceGraphic'/%3E%3C/feMerge%3E%3C/filter%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23bg)'/%3E%3Cg filter='url(%23glow)' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round'%3E%3Cellipse cx='32' cy='32' rx='21' ry='8.5'/%3E%3Cellipse cx='32' cy='32' rx='21' ry='8.5' transform='rotate(60 32 32)'/%3E%3Cellipse cx='32' cy='32' rx='21' ry='8.5' transform='rotate(120 32 32)'/%3E%3Ccircle cx='32' cy='32' r='4.2' fill='%23ffffff' stroke='none'/%3E%3C/g%3E%3C/svg%3E">
+
+  <link rel="icon" type="image/png" href="icons/favicon-96x96.png" sizes="96x96" />
+  <link rel="icon" type="image/svg+xml" href="icons/favicon.svg" />
+  <link rel="shortcut icon" href="icons/favicon.ico" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-title" content="Физика 9" />
+  <link rel="manifest" href="icons/site.webmanifest" />
+
   <style>
     :root {
       --bg: #f6f7f9;
@@ -606,16 +613,16 @@
     }
     /* Цвета стандартных тегов; пользовательские теги выделяются бирюзовым. */
     .source-tag.tag-video { background: #e8f1ff; border-color: #b7d2ff; color: #2459a6; }
-    .source-tag.tag-theory { background: #f1eaff; border-color: #d4c0ff; color: #6840a5; }
-    .source-tag.tag-practice { background: #e5f6eb; border-color: #b5e3c4; color: #247343; }
+    .source-tag.tag-theory { background: #e5f6eb; border-color: #b5e3c4; color: #247343; }
+    .source-tag.tag-practice { background: #f1eaff; border-color: #d4c0ff; color: #6840a5; }
     .source-tag.tag-experiment { background: #fff0df; border-color: #ffd0a0; color: #99530d; }
     .source-tag.tag-tasks { background: #ffe9ed; border-color: #ffc2ce; color: #a83250; }
     .source-tag.tag-notes { background: #e3f5f5; border-color: #afe0df; color: #176b6a; }
     .source-tag.tag-test { background: #fff7d9; border-color: #f0df9a; color: #80620b; }
     .source-tag.tag-custom { background: #e8f3f2; border-color: #a8d2cd; color: #286d68; }
     [data-theme="dark"] .source-tag.tag-video { background: #203653; border-color: #365b8a; color: #b9d5ff; }
-    [data-theme="dark"] .source-tag.tag-theory { background: #34264c; border-color: #59417d; color: #d8c3ff; }
-    [data-theme="dark"] .source-tag.tag-practice { background: #203d2d; border-color: #356c4b; color: #b8e8c7; }
+    [data-theme="dark"] .source-tag.tag-theory { background: #203d2d; border-color: #356c4b; color: #b8e8c7; }
+    [data-theme="dark"] .source-tag.tag-practice { background: #34264c; border-color: #59417d; color: #d8c3ff; }
     [data-theme="dark"] .source-tag.tag-experiment { background: #49331f; border-color: #80552c; color: #ffd3a3; }
     [data-theme="dark"] .source-tag.tag-tasks { background: #482832; border-color: #824253; color: #ffc2d0; }
     [data-theme="dark"] .source-tag.tag-notes { background: #1e3e3d; border-color: #326c69; color: #b0e4e1; }
@@ -1218,6 +1225,8 @@
       line-height: 1.25;
       justify-content: center;
     }
+      /* Подтверждение должно быть поверх окна настроек */
+    #confirmModal { z-index: 70; }
   </style>
 </head>
 <body>
@@ -3996,8 +4005,8 @@
       const sourcesSectionHtml = showSourcesSection ? `
         <section class="card">
           <div class="section-head">
-            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-              <h2>${parentUnlocked ? 'Источники и заметки' : 'Материалы и заметки к теме'}</h2>
+            <div id="sourcesHeadTools" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+
               ${m.total > 0 ? `<span id="materialsProgressChip" class="materials-progress-chip ${m.allRead ? 'all-done' : ''}">Изучено: ${m.read} из ${m.total}</span>` : ''}
             </div>
             ${parentUnlocked && !sourceFormState.open ? `<button class="btn btn-primary btn-sm parent-only" onclick="openAddSourceForm()">+ Добавить материал</button>` : ''}
@@ -4735,7 +4744,8 @@
               try {
                 parsed = JSON.parse(existing.text);
               } catch (e) {
-                parsed = null;
+                // Не перезаписываем повреждённый файл: иначе все материалы в нём пропадут
+                throw new Error('sources.json на GitHub повреждён и не читается. Ничего не изменено. Исправьте файл или восстановите его из истории коммитов.');
               }
             }
             const prevRemote = normalizeRemoteSourcesMap(parsed);
@@ -4822,11 +4832,7 @@
         const tid = String(topicId);
         pendingSourceOrders[tid] = Array.isArray(orderedIds) ? orderedIds.map(String) : [];
         persistPendingSourceOrders();
-        if (!hasTokenConfigured() || !ghConfig.autoPublish) {
-          showToast('Порядок изменён локально. Для публикации нажмите «Синхронизировать порядок с GitHub» в настройках.');
-        } else {
-          showToast('Порядок изменён локально. Нажмите «Синхронизировать порядок с GitHub», чтобы опубликовать его.');
-        }
+        showToast('Порядок изменён локально. Нажмите «Синхронизировать порядок с GitHub», чтобы опубликовать его.');
       };
 
       async function publishPendingSourceOrders() {
@@ -4846,7 +4852,9 @@
           markPublishStarted();
           try {
             for (const tid of topics) {
-              const desired = pendingSourceOrders[tid].map(String);
+              // Удалённые после перестановки материалы в порядке не учитываем
+              const localIds = new Set((state.sources[tid] || []).map(item => String(item && item.id || '')));
+              const desired = pendingSourceOrders[tid].map(String).filter(id => localIds.has(id));
               const res = await commitSourcesJson(cfg, async (prevRemote) => {
                 const next = { ...prevRemote };
                 const remoteList = Array.isArray(next[tid]) ? next[tid].slice() : [];
@@ -5428,17 +5436,13 @@
       // Индикатор синхронизации в заголовке блока материалов (только в режиме администратора)
       function updateGhTopicBadge() {
         const existingBadge = document.getElementById('ghTopicBadge');
+        const existingOrderBtn = document.getElementById('ghSyncOrderBtn');
         if (!parentUnlocked || currentView !== 'topic') {
           if (existingBadge) existingBadge.remove();
+          if (existingOrderBtn) existingOrderBtn.remove();
           return;
         }
-        const h2List = document.querySelectorAll('.section-head h2');
-        let targetWrap = null;
-        h2List.forEach(h2 => {
-          if (h2.textContent && h2.textContent.includes('Источники и заметки')) {
-            targetWrap = h2.parentElement;
-          }
-        });
+        const targetWrap = document.getElementById('sourcesHeadTools');
         if (!targetWrap) return;
 
         let badge = existingBadge;
@@ -5457,6 +5461,21 @@
           targetWrap.appendChild(badge);
         }
 
+        let orderBtn = existingOrderBtn;
+        if (!orderBtn) {
+          orderBtn = document.createElement('button');
+          orderBtn.type = 'button';
+          orderBtn.id = 'ghSyncOrderBtn';
+          orderBtn.className = 'btn btn-primary btn-sm parent-only';
+          orderBtn.textContent = 'Синхронизировать порядок с GitHub';
+          orderBtn.addEventListener('click', () => publishPendingSourceOrders());
+          targetWrap.appendChild(orderBtn);
+        }
+        const hasPendingOrder = Object.keys(pendingSourceOrders).length > 0;
+        orderBtn.disabled = !hasPendingOrder || ghStatus.syncing;
+        orderBtn.style.opacity = orderBtn.disabled ? '0.55' : '1';
+        orderBtn.title = hasPendingOrder ? 'Опубликовать изменённый порядок' : 'Нет изменений порядка';
+
         const unsynced = countUnsyncedChanges();
         if (ghStatus.syncing) {
           badge.textContent = '↻ Публикация на GitHub...';
@@ -5469,7 +5488,7 @@
           badge.style.background = 'var(--warn-soft)';
           badge.style.borderColor = 'var(--warn-border)';
           badge.style.color = 'var(--warn-text)';
-          badge.title = 'В настройках нажмите «Синхронизировать порядок с GitHub»';
+          badge.title = 'Порядок изменён локально. Нажмите «Синхронизировать порядок с GitHub» рядом';
         } else if (!hasTokenConfigured()) {
           badge.textContent = '● GitHub: нужен токен';
           badge.style.background = 'var(--warn-soft)';
@@ -5527,13 +5546,6 @@
         const el = document.getElementById('ghSyncStatus');
         const errEl = document.getElementById('ghPushError');
         const pendingEl = document.getElementById('ghPendingHint');
-        const syncOrderBtn = document.getElementById('ghSyncOrderBtn');
-        if (syncOrderBtn) {
-          const hasPendingOrder = Object.keys(pendingSourceOrders).length > 0;
-          syncOrderBtn.disabled = !hasPendingOrder || ghStatus.syncing || !hasTokenConfigured();
-          syncOrderBtn.style.opacity = syncOrderBtn.disabled ? '0.55' : '1';
-          syncOrderBtn.title = !hasTokenConfigured() ? 'Сначала настройте GitHub Token' : (hasPendingOrder ? 'Опубликовать изменённый порядок' : 'Нет изменений порядка');
-        }
         if (!el) return;
 
         if (ghStatus.syncing) {
@@ -5567,7 +5579,7 @@
           const unsynced = countUnsyncedChanges();
           const localTotal = countLocalSources();
           if (Object.keys(pendingSourceOrders).length > 0) {
-            pendingEl.textContent = 'Изменён порядок материалов в параграфах: ' + Object.keys(pendingSourceOrders).join(', ') + '. Нажмите «Синхронизировать порядок с GitHub» после настройки токена.';
+            pendingEl.textContent = 'Изменён порядок материалов в параграфах: ' + Object.keys(pendingSourceOrders).join(', ') + '. Кнопка «Синхронизировать порядок с GitHub» находится в блоке материалов параграфа.';
             pendingEl.style.display = 'block';
           } else if (unsynced > 0) {
             pendingEl.textContent = 'Есть неопубликованные локальные изменения (' + unsynced + '). Нажмите «Опубликовать всё на GitHub».';
@@ -5620,7 +5632,6 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" class="btn btn-primary btn-sm" id="ghSaveTestBtn">Сохранить и проверить</button>
             <button type="button" class="btn btn-sm" id="ghPushAllBtn">Опубликовать всё на GitHub</button>
-            <button type="button" class="btn btn-primary btn-sm" id="ghSyncOrderBtn">Синхронизировать порядок с GitHub</button>
             <button type="button" class="btn btn-sm" id="ghReloadBtn">Обновить с GitHub</button>
             <button type="button" class="btn btn-danger btn-sm" id="ghClearTokenBtn">Удалить токен</button>
           </div>
@@ -5686,10 +5697,14 @@
           };
           ghConfig = nextCfg;
           writeConfig(ghConfig);
-          await publishAllLocalSources();
+          openConfirmModal(
+            'Опубликовать всё на GitHub?',
+            'Список материалов на GitHub будет заменён списком из этого браузера. Материалы, добавленные с других устройств и не загруженные сюда, пропадут. Если не уверены, сначала нажмите «Обновить с GitHub».',
+            'Опубликовать',
+            () => publishAllLocalSources()
+          );
         });
 
-        document.getElementById('ghSyncOrderBtn').addEventListener('click', () => publishPendingSourceOrders());
         document.getElementById('ghReloadBtn').addEventListener('click', () => loadGithubSources(true, true));
 
         document.getElementById('ghClearTokenBtn').addEventListener('click', () => {
