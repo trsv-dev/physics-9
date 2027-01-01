@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T12:43:40.393Z",
+  "updatedAt": "2027-01-01T12:44:52.393Z",
   "sources": {
     "1": [
       {
@@ -212,6 +212,16 @@
         "comment": "",
         "tags": [
           "Теория"
+        ],
+        "imageUrl": ""
+      },
+      {
+        "id": "src_1798807491618_255",
+        "url": "https://www.youtube.com/watch?v=a-0P_qya90Y",
+        "desc": "Связь перемещения при РУД с начальной и конечной скоростью",
+        "comment": "",
+        "tags": [
+          "Видео"
         ],
         "imageUrl": ""
       }
