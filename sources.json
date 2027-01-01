@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T13:10:55.632Z",
+  "updatedAt": "2027-01-01T13:11:03.822Z",
   "sources": {
     "1": [
       {
@@ -216,22 +216,22 @@
         "imageUrl": ""
       },
       {
-        "id": "src_1798807491618_255",
-        "url": "https://www.youtube.com/watch?v=a-0P_qya90Y",
-        "desc": "Связь перемещения при РУД с начальной и конечной скоростью",
-        "comment": "",
-        "tags": [
-          "Видео"
-        ],
-        "imageUrl": ""
-      },
-      {
         "id": "src_1798807697119_315",
         "url": "https://www.yaklass.ru/p/fizika/9-klass/mekhanicheskoe-dvizhenie-i-sposoby-ego-opisaniia-12594/skorost-i-put-pri-ravnouskorennom-priamolineinom-dvizhenii-12596/re-ccd9d0a9-0da1-46db-945a-349c86b1a4ae",
         "desc": "Скорость и путь при равноускоренном движении",
         "comment": "",
         "tags": [
           "Теория"
+        ],
+        "imageUrl": ""
+      },
+      {
+        "id": "src_1798807491618_255",
+        "url": "https://www.youtube.com/watch?v=a-0P_qya90Y",
+        "desc": "Связь перемещения при РУД с начальной и конечной скоростью",
+        "comment": "",
+        "tags": [
+          "Видео"
         ],
         "imageUrl": ""
       },
