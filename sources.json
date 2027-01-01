@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T13:11:03.822Z",
+  "updatedAt": "2027-01-01T13:11:05.553Z",
   "sources": {
     "1": [
       {
@@ -270,16 +270,6 @@
     ],
     "9": [
       {
-        "id": "src_1798808731848_4292",
-        "url": "https://www.youtube.com/watch?v=JKjXRD4ZmWg",
-        "desc": "Криволинейное движение. Равномерное движение по окружности. Центростремительное ускорение",
-        "comment": "",
-        "tags": [
-          "Видео"
-        ],
-        "imageUrl": ""
-      },
-      {
         "id": "src_1798808787873_5815",
         "url": "https://www.yaklass.ru/p/fizika/9-klass/mekhanicheskoe-dvizhenie-i-sposoby-ego-opisaniia-12594/ravnomernoe-dvizhenie-po-okruzhnosti-7250951",
         "desc": "Равномерное движение по окружности",
@@ -296,6 +286,16 @@
         "comment": "",
         "tags": [
           "Эксперимент"
+        ],
+        "imageUrl": ""
+      },
+      {
+        "id": "src_1798808731848_4292",
+        "url": "https://www.youtube.com/watch?v=JKjXRD4ZmWg",
+        "desc": "Криволинейное движение. Равномерное движение по окружности. Центростремительное ускорение",
+        "comment": "",
+        "tags": [
+          "Видео"
         ],
         "imageUrl": ""
       }
