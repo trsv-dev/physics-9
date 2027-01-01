@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T12:38:07.182Z",
+  "updatedAt": "2027-01-01T12:38:17.936Z",
   "sources": {
     "1": [
       {
@@ -184,22 +184,22 @@
         "imageUrl": ""
       },
       {
-        "id": "src_1798806571173_6703",
-        "url": "https://www.youtube.com/watch?v=9u2MuzHii7Y",
-        "desc": "График скорости РУД. Перемещение при РУД.",
-        "comment": "",
-        "tags": [
-          "Видео"
-        ],
-        "imageUrl": ""
-      },
-      {
         "id": "src_1798807086499_3173",
         "url": "https://www.youtube.com/watch?v=2gh3WsngkUQ&t=458s",
         "desc": "Равноускоренное движение",
         "comment": "",
         "tags": [
           "Эксперимент"
+        ],
+        "imageUrl": ""
+      },
+      {
+        "id": "src_1798806571173_6703",
+        "url": "https://www.youtube.com/watch?v=9u2MuzHii7Y",
+        "desc": "График скорости РУД. Перемещение при РУД.",
+        "comment": "",
+        "tags": [
+          "Видео"
         ],
         "imageUrl": ""
       }
