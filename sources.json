@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T12:48:17.901Z",
+  "updatedAt": "2027-01-01T12:51:22.287Z",
   "sources": {
     "1": [
       {
@@ -232,6 +232,16 @@
         "comment": "",
         "tags": [
           "Теория"
+        ],
+        "imageUrl": ""
+      },
+      {
+        "id": "src_1798807881550_1902",
+        "url": "https://www.youtube.com/watch?v=KzKbFtjEuSc&list=PL1Us50cZo25k6lXqOyfCYiKoTvaSbYxHX&index=3",
+        "desc": "Решение простейших задач на РУД",
+        "comment": "",
+        "tags": [
+          "Видео"
         ],
         "imageUrl": ""
       }
