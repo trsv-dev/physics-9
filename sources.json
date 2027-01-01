@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T13:06:28.484Z",
+  "updatedAt": "2027-01-01T13:06:34.917Z",
   "sources": {
     "1": [
       {
@@ -284,7 +284,9 @@
         "url": "https://www.yaklass.ru/p/fizika/9-klass/mekhanicheskoe-dvizhenie-i-sposoby-ego-opisaniia-12594/ravnomernoe-dvizhenie-po-okruzhnosti-7250951",
         "desc": "Равномерное движение по окружности",
         "comment": "",
-        "tags": [],
+        "tags": [
+          "Теория"
+        ],
         "imageUrl": ""
       }
     ]
