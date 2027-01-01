@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T12:31:45.541Z",
+  "updatedAt": "2027-01-01T12:38:07.182Z",
   "sources": {
     "1": [
       {
@@ -190,6 +190,16 @@
         "comment": "",
         "tags": [
           "Видео"
+        ],
+        "imageUrl": ""
+      },
+      {
+        "id": "src_1798807086499_3173",
+        "url": "https://www.youtube.com/watch?v=2gh3WsngkUQ&t=458s",
+        "desc": "Равноускоренное движение",
+        "comment": "",
+        "tags": [
+          "Эксперимент"
         ],
         "imageUrl": ""
       }
