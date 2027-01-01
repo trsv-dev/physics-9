@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T12:31:43.900Z",
+  "updatedAt": "2027-01-01T12:31:45.541Z",
   "sources": {
     "1": [
       {
@@ -174,9 +174,9 @@
         "imageUrl": ""
       },
       {
-        "id": "src_1798806571173_6703",
-        "url": "https://www.youtube.com/watch?v=9u2MuzHii7Y",
-        "desc": "График скорости РУД. Перемещение при РУД.",
+        "id": "src_1798806641679_4215",
+        "url": "https://www.youtube.com/watch?v=DIIDs3MwStM",
+        "desc": "Физика ЕГЭ и ОГЭ. Кинематика. Графики движения с нуля. Равноускоренное движение",
         "comment": "",
         "tags": [
           "Видео"
@@ -184,9 +184,9 @@
         "imageUrl": ""
       },
       {
-        "id": "src_1798806641679_4215",
-        "url": "https://www.youtube.com/watch?v=DIIDs3MwStM",
-        "desc": "Физика ЕГЭ и ОГЭ. Кинематика. Графики движения с нуля. Равноускоренное движение",
+        "id": "src_1798806571173_6703",
+        "url": "https://www.youtube.com/watch?v=9u2MuzHii7Y",
+        "desc": "График скорости РУД. Перемещение при РУД.",
         "comment": "",
         "tags": [
           "Видео"
